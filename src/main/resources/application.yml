@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/pos
+    username: pos
+    password: pos
+  jpa:
+    hibernate:
+      ddl-auto: validate   # el esquema lo manda Flyway, no Hibernate
+  flyway:
+    enabled: true
+
