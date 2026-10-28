@@ -1,0 +1,1 @@
+  SELECT barcode, name, price_cents, active FROM product;

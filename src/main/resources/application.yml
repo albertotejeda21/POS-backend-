@@ -4,8 +4,11 @@ spring:
     username: pos
     password: pos
   jpa:
+    show-sql: true
     hibernate:
-      ddl-auto: validate   # el esquema lo manda Flyway, no Hibernate
+      ddl-auto: validate #el esquama lo manda flyway, no hibernate
+    properties:
+      hibernate:
+        format_sql: true 
   flyway:
     enabled: true
-
