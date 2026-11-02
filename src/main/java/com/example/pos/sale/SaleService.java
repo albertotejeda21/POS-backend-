@@ -1,6 +1,6 @@
 package com.example.pos.sale;
 
-
+import com.example.pos.inventory.InventoryService;
 import com.example.pos.common.ConflictException;
 import com.example.pos.common.NotFoundException;
 import com.example.pos.product.Product;
@@ -16,14 +16,16 @@ import java.util.UUID;
 
 @Service
 public class SaleService {
+private final SaleRepository saleRepo;
+private final ProductRepository productRepo;
+private final InventoryService inventoryService;
 
-    private final SaleRepository saleRepo;
-    private final ProductRepository productRepo;
-
-    public SaleService(SaleRepository saleRepo, ProductRepository productRepo) {
-        this.saleRepo = saleRepo;
-        this.productRepo = productRepo;
-    }
+public SaleService(SaleRepository saleRepo, ProductRepository productRepo,
+            InventoryService inventoryService) {
+    this.saleRepo = saleRepo;
+    this.productRepo = productRepo;
+    this.inventoryService = inventoryService;
+}
 
     @Transactional
     public SaleResponse create(SaleRequest r) {
@@ -71,8 +73,11 @@ public class SaleService {
             sale.addItem(new SaleItem(p.getId(), p.getName(), p.getPriceCents(),
                     p.getTaxType(), r.items().get(i).quantity(), totals.lines().get(i)));
         }
-        saleRepo.save(sale);
-        return SaleResponse.from(sale);
+    saleRepo.save(sale);
+for (SaleItem item : sale.getItems()) {
+    inventoryService.recordSale(item.getProductId(), item.getId(), item.getQuantity());
+}
+return SaleResponse.from(sale);
     }
 
     @Transactional(readOnly = true)

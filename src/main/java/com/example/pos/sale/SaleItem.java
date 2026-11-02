@@ -43,7 +43,9 @@ public class SaleItem {
     protected SaleItem() {}
 
     public SaleItem(UUID productId, String productName, long unitPriceCents,
+        
                     TaxType taxType, int quantity, LineTotals t) {
+                        
         this.id = UUID.randomUUID();
         this.productId = productId;
         this.productName = productName;
@@ -57,6 +59,7 @@ public class SaleItem {
 
     void setSale(Sale sale) { this.sale = sale; }
 
+    public UUID getId() { return id; }
     public UUID getProductId() { return productId; }
     public String getProductName() { return productName; }
     public long getUnitPriceCents() { return unitPriceCents; }
