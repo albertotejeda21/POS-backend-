@@ -73,5 +73,34 @@ void redondeaPorLineaNoSobreElTotal() {
         assertThrows(IllegalArgumentException.class,
                 () -> SaleCalculator.calculateLine(new LineInput(100, 0, TaxType.IVA_16)));
     }
+@Autowired ShiftService shiftService;
+
+@BeforeEach
+void ensureOpenShift() {
+    try {
+        shiftService.current();
+    } catch (NotFoundException e) {
+        shiftService.open(new OpenShiftRequest(0));
+    }
+}
+
+
+@Test
+void cancelarDevuelveInventarioYEsIdempotente() {
+    ProductResponse p = newProduct(1800, TaxType.IVA_16);
+    inventoryService.register(new MovementRequest(p.id(), MovementType.INITIAL, 10, "inicial"));
+    SaleResponse sale = saleService.create(
+            new SaleRequest(UUID.randomUUID(), List.of(new SaleItemRequest(p.id(), 3))));
+    assertEquals(7, inventoryService.stock(p.id()).stock());
+
+    saleService.cancel(sale.id(), new CancelRequest("prueba"));
+    saleService.cancel(sale.id(), new CancelRequest("prueba"));   // segunda vez
+
+    assertEquals(10, inventoryService.stock(p.id()).stock());
+    assertEquals(SaleStatus.CANCELLED, saleService.get(sale.id()).status());
+}
+
+
+
 }
 

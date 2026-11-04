@@ -24,4 +24,10 @@ public class SaleController {
 
     @GetMapping
     public Page<SaleSummaryResponse> list(Pageable pageable) { return service.list(pageable); }
+
+
+    @PostMapping("/{id}/cancel")
+public SaleResponse cancel(@PathVariable UUID id, @Valid @RequestBody CancelRequest r) {
+    return service.cancel(id, r);
+}
 }

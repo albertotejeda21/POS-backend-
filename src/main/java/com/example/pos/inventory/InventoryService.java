@@ -49,6 +49,11 @@ public class InventoryService {
         repo.save(new InventoryMovement(productId, MovementType.SALE, -quantity, saleItemId, null));
     }
 
+    @Transactional
+public void recordCancelSale(UUID productId, UUID saleItemId, int quantity) {
+    repo.save(new InventoryMovement(productId, MovementType.CANCEL_SALE, quantity, saleItemId, null));
+}
+
     @Transactional(readOnly = true)
     public StockResponse stock(UUID productId) {
         if (!productRepo.existsById(productId)) {

@@ -39,7 +39,29 @@ public class Sale implements Persistable<UUID> {
     @Transient
     private boolean isNew = true;
 
+    @Column(name = "shift_id")
+    private UUID shiftId;
+
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+
+    @Column(name = "cancel_reason")
+    private String cancelReason;
+
     protected Sale() {}
+
+    public void assignShift(UUID shiftId) { this.shiftId = shiftId; }
+
+    public void cancel(String reason) {
+    this.status = SaleStatus.CANCELLED;
+    this.cancelledAt = Instant.now();
+    this.cancelReason = reason;
+}
+
+    public UUID getShiftId() { return shiftId; }
+    public Instant getCancelledAt() { return cancelledAt; }
+    public String getCancelReason() { return cancelReason; }
+
 
     public Sale(UUID id, long folio, SaleTotals totals) {
         this.id = id;
@@ -48,6 +70,9 @@ public class Sale implements Persistable<UUID> {
         this.subtotalCents = totals.subtotalCents();
         this.taxCents = totals.taxCents();
         this.totalCents = totals.totalCents();
+        
+
+
     }
 
     public void addItem(SaleItem item) {
@@ -57,6 +82,8 @@ public class Sale implements Persistable<UUID> {
 
     @Override public UUID getId() { return id; }
     @Override public boolean isNew() { return isNew; }
+
+    
 
     @PostLoad
     @PostPersist

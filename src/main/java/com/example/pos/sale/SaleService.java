@@ -1,5 +1,6 @@
 package com.example.pos.sale;
 
+
 import com.example.pos.inventory.InventoryService;
 import com.example.pos.common.ConflictException;
 import com.example.pos.common.NotFoundException;
@@ -19,12 +20,15 @@ public class SaleService {
 private final SaleRepository saleRepo;
 private final ProductRepository productRepo;
 private final InventoryService inventoryService;
+private final ShiftProvider shiftProvider;
 
 public SaleService(SaleRepository saleRepo, ProductRepository productRepo,
-            InventoryService inventoryService) {
+            InventoryService inventoryService, ShiftProvider shiftProvider) {
     this.saleRepo = saleRepo;
     this.productRepo = productRepo;
     this.inventoryService = inventoryService;
+     this.shiftProvider = shiftProvider;
+
 }
 
     @Transactional
@@ -33,6 +37,7 @@ public SaleService(SaleRepository saleRepo, ProductRepository productRepo,
         Optional<Sale> existing = saleRepo.findById(r.id());
         if (existing.isPresent()) {
         Sale saved = existing.get();
+
 
         List<String> pedido = r.items().stream()
             .map(i -> i.productId() + ":" + i.quantity())
@@ -48,7 +53,13 @@ public SaleService(SaleRepository saleRepo, ProductRepository productRepo,
         throw new ConflictException("El id no coincide con el contenido de la venta guardada");
     }
     return SaleResponse.from(saved);
+
+
 }
+
+
+    UUID shiftId = shiftProvider.requireOpenShiftId();
+
         // 1. Buscar productos reales (el precio SIEMPRE sale de la base)
         List<Product> products = new ArrayList<>();
         List<LineImput> inputs = new ArrayList<>();
@@ -73,13 +84,20 @@ public SaleService(SaleRepository saleRepo, ProductRepository productRepo,
             sale.addItem(new SaleItem(p.getId(), p.getName(), p.getPriceCents(),
                     p.getTaxType(), r.items().get(i).quantity(), totals.lines().get(i)));
         }
+        
+    sale.assignShift(shiftId);   
     saleRepo.save(sale);
 for (SaleItem item : sale.getItems()) {
     inventoryService.recordSale(item.getProductId(), item.getId(), item.getQuantity());
 }
+
+
+
 return SaleResponse.from(sale);
     }
 
+
+    
     @Transactional(readOnly = true)
     public SaleResponse get(UUID id) {
         return saleRepo.findById(id)
@@ -91,4 +109,29 @@ return SaleResponse.from(sale);
     public Page<SaleSummaryResponse> list(Pageable pageable) {
         return saleRepo.findAll(pageable).map(SaleSummaryResponse::from);
     }
+
+
+@Transactional
+public SaleResponse cancel(UUID id, CancelRequest r) {
+    Sale sale = saleRepo.findById(id)
+            .orElseThrow(() -> new NotFoundException("Venta no encontrada: " + id));
+
+    if (sale.getStatus() == SaleStatus.CANCELLED) {
+        return SaleResponse.from(sale);   // idempotente
+    }
+
+    UUID openShift = shiftProvider.requireOpenShiftId();
+    if (!openShift.equals(sale.getShiftId())) {
+        throw new ConflictException("Solo se pueden cancelar ventas del turno abierto");
+    }
+
+    sale.cancel(r.reason());
+    for (SaleItem item : sale.getItems()) {
+        inventoryService.recordCancelSale(item.getProductId(), item.getId(), item.getQuantity());
+    }
+    return SaleResponse.from(sale);
 }
+
+
+}
+
