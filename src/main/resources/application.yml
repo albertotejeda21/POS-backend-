@@ -12,3 +12,13 @@ spring:
         format_sql: true 
   flyway:
     enabled: true
+
+app:
+  security:
+    jwt-secret: "10928322339659643374879730938917"
+    jwt-ttl-minutes: 480
+  bootstrap:
+    owner-username: admin
+    owner-password: admin12345
+
+    

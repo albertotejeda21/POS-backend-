@@ -24,4 +24,10 @@ public class ApiExceptionHandler {
                 .reduce((a, b) -> a + "; " + b).orElse("Datos inválidos");
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
     }
+    
+    @ExceptionHandler(InvalidCredentialsException.class)
+    ProblemDetail invalidCredentials(InvalidCredentialsException e) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage());
+}
+
 }
