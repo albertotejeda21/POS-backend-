@@ -69,6 +69,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/products/**").hasRole("OWNER")
                 .requestMatchers(HttpMethod.PUT, "/api/products/**").hasRole("OWNER")
                 .requestMatchers(HttpMethod.DELETE, "/api/products/**").hasRole("OWNER")
+                .requestMatchers(HttpMethod.POST, "/api/registers/**").hasRole("OWNER")
                 // Todo lo demás: cualquier usuario autenticado
                 .anyRequest().authenticated())
             .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(converter)));

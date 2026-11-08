@@ -21,7 +21,7 @@ public class ShiftController {
     public ShiftResponse close(@Valid @RequestBody CloseShiftRequest r) { return service.close(r); }
 
     @GetMapping("/current")
-    public ShiftResponse current() { return service.current(); }
+    public ShiftResponse current(@RequestParam UUID registerId) { return service.current(registerId); }
 
     @GetMapping("/{id}")
     public ShiftResponse get(@PathVariable UUID id) { return service.get(id); }

@@ -5,13 +5,15 @@ import java.util.List;
 import java.util.UUID;
 
 public record SaleResponse(
-        UUID id, long folio, SaleStatus status,
+        UUID id, UUID registerId, long folio, SaleStatus status,
         long subtotalCents, long taxCents, long totalCents,
-        Instant createdAt, List<SaleItemResponse> items
+        String createdBy, Instant createdAt, String cancelledBy,
+        List<SaleItemResponse> items
 ) {
     static SaleResponse from(Sale s) {
-        return new SaleResponse(s.getId(), s.getFolio(), s.getStatus(),
-                s.getSubtotalCents(), s.getTaxCents(), s.getTotalCents(), s.getCreatedAt(),
+        return new SaleResponse(s.getId(), s.getRegisterId(), s.getFolio(), s.getStatus(),
+                s.getSubtotalCents(), s.getTaxCents(), s.getTotalCents(),
+                s.getCreatedBy(), s.getCreatedAt(), s.getCancelledBy(),
                 s.getItems().stream().map(SaleItemResponse::from).toList());
     }
 }

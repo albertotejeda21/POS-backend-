@@ -11,15 +11,26 @@ public class CashShift {
     @Id
     private UUID id;
 
+    @Column(name = "register_id", nullable = false, updatable = false)
+    private UUID registerId;
+
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ShiftStatus status;
 
     @Column(name = "opening_cents", nullable = false)
     private long openingCents;
+ 
+    @Column(name = "opened_by", nullable = false, updatable = false)
+    private String openedBy;
 
     @Column(name = "opened_at", nullable = false, updatable = false)
     private Instant openedAt = Instant.now();
+
+    
+   @Column(name = "closed_by")
+    private String closedBy;
 
     @Column(name = "closed_at")
     private Instant closedAt;
@@ -35,26 +46,35 @@ public class CashShift {
 
     protected CashShift() {}
 
-    public CashShift(long openingCents) {
+    public CashShift(UUID registerId, long openingCents, String openedBy) {
         this.id = UUID.randomUUID();
+        this.registerId = registerId;
         this.status = ShiftStatus.OPEN;
         this.openingCents = openingCents;
+        this.openedBy = openedBy;
     }
 
-    public void close(long expected, long counted) {
+      public void close(long expected, long counted, String closedBy) {
         this.status = ShiftStatus.CLOSED;
         this.closedAt = Instant.now();
+        this.closedBy = closedBy;
         this.expectedCents = expected;
         this.countedCents = counted;
         this.differenceCents = counted - expected;
     }
 
+
     public UUID getId() { return id; }
+    public UUID getRegisterId() { return registerId; }
     public ShiftStatus getStatus() { return status; }
     public long getOpeningCents() { return openingCents; }
+    public String getOpenedBy() { return openedBy; }
     public Instant getOpenedAt() { return openedAt; }
+    public String getClosedBy() { return closedBy; }
     public Instant getClosedAt() { return closedAt; }
     public Long getExpectedCents() { return expectedCents; }
     public Long getCountedCents() { return countedCents; }
-    public Long getDifferenceCents() { return differenceCents; }
+    public Long getDifferenceCents() { return differenceCents;
+    
+     }
 }

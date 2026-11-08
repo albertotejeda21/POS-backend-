@@ -29,16 +29,20 @@ public class InventoryMovement {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
+    @Column(name = "created_by", nullable = false, updatable = false)
+    private String createdBy;
+
     protected InventoryMovement() {}
 
     public InventoryMovement(UUID productId, MovementType type, int quantityDelta,
-                             UUID saleItemId, String reason) {
+                            UUID saleItemId, String reason, String createBy) {
         this.id = UUID.randomUUID();
         this.productId = productId;
         this.type = type;
         this.quantityDelta = quantityDelta;
         this.saleItemId = saleItemId;
         this.reason = reason;
+        this.createdBy = createBy;
     }
 
     public UUID getId() { return id; }
@@ -48,4 +52,6 @@ public class InventoryMovement {
     public UUID getSaleItemId() { return saleItemId; }
     public String getReason() { return reason; }
     public Instant getCreatedAt() { return createdAt; }
+   
+    public String GetcreatedBy(){  return createdBy;}
 }

@@ -1,5 +1,7 @@
 package com.example.pos.cash;
 
+import jakarta.validation.constraints.*;
+import java.util.UUID;
 import jakarta.validation.constraints.PositiveOrZero;
 
-public record OpenShiftRequest(@PositiveOrZero long openingCents) {}
+public record OpenShiftRequest(@NotNull UUID registerId, @PositiveOrZero long openingCents) {}

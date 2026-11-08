@@ -1,5 +1,6 @@
 package com.example.pos.inventory;
 
+import com.example.pos.common.Actor;
 import com.example.pos.common.NotFoundException;
 import com.example.pos.product.ProductRepository;
 import org.springframework.data.domain.Page;
@@ -39,19 +40,19 @@ public class InventoryService {
                     "Ese tipo de movimiento lo genera el sistema, no se registra a mano");
         }
         InventoryMovement m = new InventoryMovement(
-                r.productId(), r.type(), r.quantity(), null, r.reason());
+                r.productId(), r.type(), r.quantity(), null, r.reason(), Actor.current());
         return MovementResponse.from(repo.save(m));
     }
 
     // Lo usan otros servicios dentro de SU transacción (por eso no abre una propia)
     @Transactional
     public void recordSale(UUID productId, UUID saleItemId, int quantity) {
-        repo.save(new InventoryMovement(productId, MovementType.SALE, -quantity, saleItemId, null));
+        repo.save(new InventoryMovement(productId, MovementType.SALE, -quantity, saleItemId, null, Actor.current()));
     }
 
     @Transactional
 public void recordCancelSale(UUID productId, UUID saleItemId, int quantity) {
-    repo.save(new InventoryMovement(productId, MovementType.CANCEL_SALE, quantity, saleItemId, null));
+    repo.save(new InventoryMovement(productId, MovementType.CANCEL_SALE, quantity, saleItemId, null,Actor.current()));
 }
 
     @Transactional(readOnly = true)

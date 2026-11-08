@@ -14,7 +14,10 @@ public class Sale implements Persistable<UUID> {
     @Id
     private UUID id;
 
-    @Column(nullable = false, unique = true)
+    @Column(name = "register_id", nullable = false, updatable = false)
+    private UUID registerId;
+
+    @Column(nullable = false)
     private long folio;
 
     @Enumerated(EnumType.STRING)
@@ -30,14 +33,11 @@ public class Sale implements Persistable<UUID> {
     @Column(name = "total_cents", nullable = false)
     private long totalCents;
 
+    @Column(name = "created_by", nullable = false, updatable = false)
+    private String createdBy;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
-
-    @OneToMany(mappedBy = "sale", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<SaleItem> items = new ArrayList<>();
-
-    @Transient
-    private boolean isNew = true;
 
     @Column(name = "shift_id")
     private UUID shiftId;
@@ -48,31 +48,26 @@ public class Sale implements Persistable<UUID> {
     @Column(name = "cancel_reason")
     private String cancelReason;
 
+    @Column(name = "cancelled_by")
+    private String cancelledBy;
+
+    @OneToMany(mappedBy = "sale", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<SaleItem> items = new ArrayList<>();
+
+    @Transient
+    private boolean isNew = true;
+
     protected Sale() {}
 
-    public void assignShift(UUID shiftId) { this.shiftId = shiftId; }
-
-    public void cancel(String reason) {
-    this.status = SaleStatus.CANCELLED;
-    this.cancelledAt = Instant.now();
-    this.cancelReason = reason;
-}
-
-    public UUID getShiftId() { return shiftId; }
-    public Instant getCancelledAt() { return cancelledAt; }
-    public String getCancelReason() { return cancelReason; }
-
-
-    public Sale(UUID id, long folio, SaleTotals totals) {
+    public Sale(UUID id, UUID registerId, long folio, SaleTotals totals, String createdBy) {
         this.id = id;
+        this.registerId = registerId;
         this.folio = folio;
         this.status = SaleStatus.COMPLETED;
         this.subtotalCents = totals.subtotalCents();
         this.taxCents = totals.taxCents();
         this.totalCents = totals.totalCents();
-        
-
-
+        this.createdBy = createdBy;
     }
 
     public void addItem(SaleItem item) {
@@ -80,20 +75,33 @@ public class Sale implements Persistable<UUID> {
         item.setSale(this);
     }
 
+    public void assignShift(UUID shiftId) { this.shiftId = shiftId; }
+
+    public void cancel(String reason, String by) {
+        this.status = SaleStatus.CANCELLED;
+        this.cancelledAt = Instant.now();
+        this.cancelReason = reason;
+        this.cancelledBy = by;
+    }
+
     @Override public UUID getId() { return id; }
     @Override public boolean isNew() { return isNew; }
-
-    
 
     @PostLoad
     @PostPersist
     void markNotNew() { this.isNew = false; }
 
+    public UUID getRegisterId() { return registerId; }
     public long getFolio() { return folio; }
     public SaleStatus getStatus() { return status; }
     public long getSubtotalCents() { return subtotalCents; }
     public long getTaxCents() { return taxCents; }
     public long getTotalCents() { return totalCents; }
+    public String getCreatedBy() { return createdBy; }
     public Instant getCreatedAt() { return createdAt; }
+    public UUID getShiftId() { return shiftId; }
+    public Instant getCancelledAt() { return cancelledAt; }
+    public String getCancelReason() { return cancelReason; }
+    public String getCancelledBy() { return cancelledBy; }
     public List<SaleItem> getItems() { return items; }
 }

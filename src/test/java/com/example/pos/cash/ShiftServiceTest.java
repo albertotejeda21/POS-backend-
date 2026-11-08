@@ -3,8 +3,8 @@ package com.example.pos.cash;
 import com.example.pos.TestcontainersConfiguration;
 import com.example.pos.common.ConflictException;
 import com.example.pos.product.*;
+import com.example.pos.register.*;
 import com.example.pos.sale.*;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,17 +15,16 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
-public class ShiftServiceTest {
+class ShiftServiceTest {
 
     @Autowired ShiftService shiftService;
     @Autowired SaleService saleService;
     @Autowired ProductService productService;
+    @Autowired RegisterService registerService;
 
-    @BeforeEach
-    void closeAnyOpenShift() {
-        try {
-            shiftService.close(new CloseShiftRequest(0));
-        } catch (ConflictException ignored) { }
+    private UUID newRegister() {
+        String code = "S" + UUID.randomUUID().toString().substring(0, 8);
+        return registerService.create(new RegisterRequest(code, "Caja " + code)).id();
     }
 
     private ProductResponse newProduct(long price, TaxType tax) {
@@ -35,16 +34,18 @@ public class ShiftServiceTest {
 
     @Test
     void corteCuadraConVentasYCancelaciones() {
-        shiftService.open(new OpenShiftRequest(10000));
+        UUID reg = newRegister();
+        shiftService.open(new OpenShiftRequest(reg, 10000));
         ProductResponse a = newProduct(1800, TaxType.IVA_16);
         ProductResponse b = newProduct(1000, TaxType.IVA_0);
 
-        saleService.create(new SaleRequest(UUID.randomUUID(), List.of(new SaleItemRequest(a.id(), 2))));   // 3600
-        SaleResponse venta2 = saleService.create(
-                new SaleRequest(UUID.randomUUID(), List.of(new SaleItemRequest(b.id(), 1))));              // 1000
+        saleService.create(new SaleRequest(UUID.randomUUID(), reg,
+                List.of(new SaleItemRequest(a.id(), 2))));                         // 3600
+        SaleResponse venta2 = saleService.create(new SaleRequest(UUID.randomUUID(), reg,
+                List.of(new SaleItemRequest(b.id(), 1))));                         // 1000
         saleService.cancel(venta2.id(), new CancelRequest("error de captura"));
 
-        ShiftResponse corte = shiftService.close(new CloseShiftRequest(13600));
+        ShiftResponse corte = shiftService.close(new CloseShiftRequest(reg, 13600));
 
         assertEquals(1, corte.salesCount());
         assertEquals(3600, corte.salesTotalCents());
@@ -54,9 +55,23 @@ public class ShiftServiceTest {
     }
 
     @Test
-    void noSePuedeVenderSinTurnoAbierto() {
-        ProductResponse p = newProduct(1800, TaxType.IVA_16);
-        assertThrows(ConflictException.class, () -> saleService.create(
-                new SaleRequest(UUID.randomUUID(), List.of(new SaleItemRequest(p.id(), 1)))));
+    void cadaCajaTieneSuPropioTurno() {
+        UUID a = newRegister();
+        UUID b = newRegister();
+
+        shiftService.open(new OpenShiftRequest(a, 0));
+        shiftService.open(new OpenShiftRequest(b, 0));          // otra caja: sí se puede
+        assertThrows(ConflictException.class,
+                () -> shiftService.open(new OpenShiftRequest(a, 0)));   // misma caja: no
+
+        shiftService.close(new CloseShiftRequest(a, 0));
+        assertEquals(ShiftStatus.OPEN, shiftService.current(b).status());
+    }
+
+    @Test
+    void noSePuedeCerrarUnaCajaSinTurno() {
+        UUID reg = newRegister();
+        assertThrows(ConflictException.class,
+                () -> shiftService.close(new CloseShiftRequest(reg, 0)));
     }
 }

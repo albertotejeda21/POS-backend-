@@ -7,6 +7,6 @@ import java.util.UUID;
 
 public record SaleRequest(
         @NotNull UUID id,
+        @NotNull UUID registerId,
         @NotEmpty @Valid List<SaleItemRequest> items
 ) {}
-
